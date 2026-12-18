@@ -165,3 +165,16 @@ import { analyzeCsp, corsCheck, detectLibs, typoCandidates, analyzeCaa, compareS
   assert.deepEqual(s2.todo.map((i) => i.id), ['5.1.1']); assert.equal(s2.assessed, 2); assert.equal(s2.recProg, 1);
   console.log('ncsa gaps ok');
 }
+
+// NIST CSF 2.0 mapping
+{
+  const { csfOf, csfSummary } = await import('../lib.js');
+  assert.equal(csfOf({ name: 'HSTS' }), 'PR.DS-02');
+  assert.equal(csfOf({ id: 'securitytxt', name: 'security.txt' }), 'ID.RA-08');
+  const s = csfSummary({ checks: [{ name: 'HTTPS', ok: true }, { name: 'CSP', ok: false }], ncsa: [{ id: 'port80', ok: null }], page: [{ id: 'third', ok: false }],
+    cookies: [{ issues: [] }], vulns: [{ ids: ['GHSA-x'] }], exposure: [{ id: 'expose', ok: true }, { id: 'securitytxt', ok: false }] });
+  const by = Object.fromEntries(s.map((x) => [x.fn, x]));
+  assert.deepEqual([by.PR.pass, by.PR.fail, by.PR.unknown], [2, 1, 1]);
+  assert.deepEqual([by.ID.fail, by.GV.fail, by.DE.pass + by.DE.fail, by.RS.cats.length], [2, 1, 0, 0]);
+  console.log('csf ok');
+}

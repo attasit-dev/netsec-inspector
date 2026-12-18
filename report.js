@@ -1,6 +1,6 @@
 import { downloadDocx } from './docx.js';
 import { renderNcsaForm } from './ncsa-form.js';
-import { fixPlan, PRI_LABEL, compareSnapshots, snapshot } from './lib.js';
+import { fixPlan, PRI_LABEL, compareSnapshots, snapshot, csfTag, csfSummary } from './lib.js';
 
 const $ = (id) => document.getElementById(id);
 const tr = (cells) => {
@@ -45,7 +45,9 @@ if (!r) {
     `\nCookie ที่มีปัญหา ${badCookies.length} จาก ${r.cookies.length}` +
     `\nตรวจหน้าเว็บ: ไม่ผ่าน ${(r.page || []).filter((c) => c.ok === false).length} รายการ · ช่องโหว่ library: ${(r.vulns || []).reduce((n, v) => n + v.ids.length, 0)} รายการ` +
     (r.exposure ? `\nไฟล์ที่ไม่ควรเปิด: ${r.exposure.filter((c) => c.id === 'expose' && !c.ok).length} รายการ` : '');
-  $('checks').replaceChildren(...r.checks.map((c, i) => tr([i + 1, c.name, pass(c.ok), c.note, c.ok ? '-' : c.fix])));
+  const NOAUTO = { GV: 'นโยบาย บทบาท การบริหารความเสี่ยง: ประเมินในแบบ ค1', DE: 'เปิด "ติดตามรายวัน" ใน popup ช่วยเฝ้าระวังภายนอก (DE.CM-01) ที่เหลือใช้ระบบ log/SIEM ขององค์กร', RS: 'แผนรับมือเหตุการณ์: ประเมินในแบบ ค1', RC: 'แผนกู้คืนและสำรองข้อมูล: ประเมินในแบบ ค1' };
+  $('csf').replaceChildren(...csfSummary(r).map((f) => tr([`${f.fn} ${f.en}`, f.th, f.cats.join(', ') || NOAUTO[f.fn] || '-', f.pass, f.fail ? { text: String(f.fail), cls: 'bad' } : 0, f.unknown])));
+  $('checks').replaceChildren(...r.checks.map((c, i) => tr([i + 1, c.name + csfTag(c), pass(c.ok), c.note, c.ok ? '-' : c.fix])));
   $('cookies').replaceChildren(...(r.cookies.length
     ? r.cookies.map((c) => tr([c.name, c.domain, pass(!c.issues.length), c.issues.join(', ') || '-']))
     : [tr(['ไม่พบ cookie', '', '', ''])]));
@@ -56,10 +58,10 @@ if (!r) {
   if (badCookies.length) $('cookieHowto').replaceChildren(...HOWTO.map(tr));
   else $('howto').remove();
   const ncsa = r.ncsa || [];
-  $('ncsa').replaceChildren(...ncsa.map((c, i) => tr([i + 1, c.name, pass(c.ok), c.note, c.ok ? '-' : c.fix])));
+  $('ncsa').replaceChildren(...ncsa.map((c, i) => tr([i + 1, c.name + csfTag(c), pass(c.ok), c.note, c.ok ? '-' : c.fix])));
 
   const page = r.page || [];
-  $('page').replaceChildren(...page.map((c, i) => tr([i + 1, c.name, pass(c.ok), c.note, c.ok === false ? c.fix : '-'])));
+  $('page').replaceChildren(...page.map((c, i) => tr([i + 1, c.name + csfTag(c), pass(c.ok), c.note, c.ok === false ? c.fix : '-'])));
   const vulns = r.vulns || [];
   $('vulns').replaceChildren(...(vulns.length ? vulns.map((v) => tr([v.name, v.version, pass(v.error ? null : !v.ids.length), v.error || v.ids.join(', ') || 'ไม่พบช่องโหว่ที่รู้จัก']))
     : [tr(['ไม่พบ library ที่ระบุเวอร์ชันได้', '', '', ''])]));
@@ -68,7 +70,7 @@ if (!r) {
   const sec = (ex || []).find((c) => c.id === 'securitytxt');
   $('exposeSum').textContent = !ex ? 'ยังไม่ได้ตรวจ (กด "ตรวจไฟล์" ใน popup ก่อนเปิดรายงาน)'
     : `${exBad.length ? `พบไฟล์ที่ไม่ควรเปิด ${exBad.length} รายการ` : 'ไม่พบไฟล์ที่ไม่ควรเปิด'} จาก ${ex.filter((c) => c.id === 'expose').length} path · security.txt: ${sec?.ok ? 'มี' : 'ไม่มี'}`;
-  $('expose').replaceChildren(...(ex || []).filter((c) => c.ok === false || c.id === 'securitytxt' || c.id === 'ports').map((c) => tr([c.name, pass(c.ok), c.note, c.ok === false ? c.fix : '-'])));
+  $('expose').replaceChildren(...(ex || []).filter((c) => c.ok === false || c.id === 'securitytxt' || c.id === 'ports').map((c) => tr([c.name + csfTag(c), pass(c.ok), c.note, c.ok === false ? c.fix : '-'])));
   if (r.prev) {
     $('cmpHead').textContent = `ครั้งก่อน: ${new Date(r.prev.checkedAt).toLocaleString('th-TH', { dateStyle: 'long', timeStyle: 'short' })}`;
     $('cmp').replaceChildren(...compareSnapshots(r.prev, snapshot(r)).map(tr));

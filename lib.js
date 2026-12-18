@@ -465,3 +465,42 @@ export function compareSnapshots(prev, cur) {
     if (k in prev.items && prev.items[k] !== cur.items[k]) rows.push([k, label(prev.items[k]), label(cur.items[k])]);
   return rows;
 }
+
+// ---------- NIST Cybersecurity Framework (CSF) 2.0 mapping (NIST CSWP 29, 2024; US government work, public domain) ----------
+// Each automated check is evidence for one CSF 2.0 subcategory. GV / RS / RC are organisational outcomes a scan cannot see.
+export const CSF_FUNCTIONS = [
+  ['GV', 'Govern', 'กำกับดูแล: นโยบาย บทบาท ความเสี่ยง supply chain'],
+  ['ID', 'Identify', 'ระบุ: ทรัพย์สิน ช่องโหว่ การปรับปรุง'],
+  ['PR', 'Protect', 'ป้องกัน: เข้ารหัส ตั้งค่า ควบคุมการเข้าถึง'],
+  ['DE', 'Detect', 'ตรวจจับ: เฝ้าระวังต่อเนื่อง'],
+  ['RS', 'Respond', 'ตอบสนอง: จัดการเหตุการณ์'],
+  ['RC', 'Recover', 'กู้คืน: แผนกู้คืนและสื่อสาร'],
+];
+const CSF_BY_KEY = {
+  // HTTP headers (check name)
+  HTTPS: 'PR.DS-02', HSTS: 'PR.DS-02', 'Referrer-Policy': 'PR.DS-02',
+  CSP: 'PR.PS-01', Clickjacking: 'PR.PS-01', 'X-Content-Type-Options': 'PR.PS-01', 'Permissions-Policy': 'PR.PS-01', 'ซ่อนเวอร์ชัน Server': 'PR.PS-01',
+  // NCSA auto checks, page checks, host TLS, exposure (check id)
+  https: 'PR.DS-02', port80: 'PR.IR-01', dnssec: 'PR.DS-02', cms: 'PR.PS-01', login: 'PR.IR-01', keepalive: 'PR.IR-04', waf: 'PR.IR-01',
+  mixed: 'PR.DS-02', form: 'PR.DS-02', sri: 'ID.RA-09', third: 'GV.SC-07',
+  'tls-ver': 'PR.DS-02', 'tls-cert': 'PR.DS-02', 'tls-chain': 'PR.DS-02',
+  expose: 'PR.DS-01', securitytxt: 'ID.RA-08', ports: 'PR.IR-01',
+  cookies: 'PR.DS-02', vulns: 'ID.RA-01',
+};
+export const csfOf = (c) => CSF_BY_KEY[c?.id] || CSF_BY_KEY[c?.name] || null;
+export const csfTag = (c) => (csfOf(c) ? ` [${csfOf(c)}]` : '');
+
+/** Pass / needs-fix / unknown per CSF function, from the automated results of one report. */
+export function csfSummary(r) {
+  const items = [
+    ...(r.checks || []), ...(r.ncsa || []), ...(r.page || []),
+    ...(r.exposure || []).filter((c) => c.id !== 'expose' || c.ok === false),
+    ...(r.cookies ? [{ id: 'cookies', ok: r.cookies.every((c) => !c.issues?.length) }] : []),
+    ...(r.vulns?.length ? [{ id: 'vulns', ok: r.vulns.some((v) => v.error) ? null : r.vulns.every((v) => !v.ids.length) }] : []),
+  ];
+  return CSF_FUNCTIONS.map(([fn, en, th]) => {
+    const mine = items.filter((c) => csfOf(c)?.startsWith(fn + '.'));
+    const cats = [...new Set(mine.map(csfOf))].sort();
+    return { fn, en, th, cats, pass: mine.filter((c) => c.ok === true).length, fail: mine.filter((c) => c.ok === false).length, unknown: mine.filter((c) => c.ok == null).length };
+  });
+}

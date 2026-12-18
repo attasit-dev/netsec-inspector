@@ -1,4 +1,4 @@
-import { gradeHeaders, cookieIssues, subnet, detectWaf, detectCms, ncsaChecks, keepAliveSeconds, isIp, ptrName, summarizeRdap, analyzeSpf, analyzeDmarc, findTxt, parseCymru, dnsblStatus, txtJoin, reverseIp, DNSBLS, DNSBL_INFO, EXPOSE, EXPOSE_FIX, typoCandidates, analyzeCaa, snapshot, pool, DKIM_SELECTORS } from './lib.js';
+import { gradeHeaders, cookieIssues, subnet, detectWaf, detectCms, ncsaChecks, keepAliveSeconds, isIp, ptrName, summarizeRdap, analyzeSpf, analyzeDmarc, findTxt, parseCymru, dnsblStatus, txtJoin, reverseIp, DNSBLS, DNSBL_INFO, EXPOSE, EXPOSE_FIX, typoCandidates, analyzeCaa, snapshot, pool, DKIM_SELECTORS, csfTag } from './lib.js';
 
 import { analyzePage } from './page.js';
 import { nativeCall, hostInfo, tlsChecks, nativeRows, RISKY_PORTS, why } from './native.js';
@@ -66,7 +66,7 @@ async function inspect() {
   $('grade').className = 'grade ' + (g.score >= 75 ? 'ok' : 'bad');
   $('score').textContent = `${g.score}/100`;
   $('site').textContent = `${host} (HTTP ${rec.status})`;
-  $('checks').replaceChildren(...g.checks.map((c) => row(c.name, c.ok, c.note)));
+  $('checks').replaceChildren(...g.checks.map((c) => row(c.name + csfTag(c), c.ok, c.note)));
 
   const [a, aaaa] = await Promise.all([doh(host, 'A').catch(() => []), doh(host, 'AAAA').catch(() => [])]);
   $('server').replaceChildren(
@@ -83,17 +83,17 @@ async function inspect() {
   const https = rec.url.startsWith('https://');
   const [sec, p80, cf] = await Promise.all([dnssec(host), https ? port80(host) : 'open', cmsFacts(rec.url, rec.headers)]);
   const ncsa = ncsaChecks({ keepAlive: keepAliveSeconds(rec.headers), https, port80: p80, dnssec: sec, ...cf, waf: detectWaf(rec.headers, rawCookies.map((c) => c.name)) });
-  $('ncsa').replaceChildren(...ncsa.map((c) => row(c.name, c.ok, c.note)));
+  $('ncsa').replaceChildren(...ncsa.map((c) => row(c.name + csfTag(c), c.ok, c.note)));
 
   const pg = analyzePage(cf.html, rec.url, rec.headers);
-  $('page').replaceChildren(...pg.checks.map((c) => row(c.name, c.ok, c.note)));
+  $('page').replaceChildren(...pg.checks.map((c) => row(c.name + csfTag(c), c.ok, c.note)));
   report = { url: rec.url, checkedAt: new Date().toISOString(), ip: rec.ip, dns: { a, aaaa }, ...g, cookies: ck, headers: rec.headers, ncsa, page: pg.checks, libs: pg.libs };
   // TLS via NetSec Host takes a few seconds; the report is usable meanwhile and gains these rows when they arrive
   if (https) hostReady.then(async (h) => {
     if (!h || h.error) return;
     const t = tlsChecks(await nativeCall({ op: 'tls', host, port: 443 }), 'NetSec Host');
     if (!report.page.some((c) => c.id === 'tls-ver' && c.note.includes('NetSec Host'))) report.page = [...report.page.filter((c) => !c.id.startsWith('tls-')), ...t];
-    $('page').append(...t.map((c) => row(c.name, c.ok, c.note)));
+    $('page').append(...t.map((c) => row(c.name + csfTag(c), c.ok, c.note)));
   });
   report.vulns = await osv(pg.libs);
   $('vulns').replaceChildren(...(pg.libs.length ? report.vulns.map((v) => row(`${v.name} ${v.version}`, v.error ? null : !v.ids.length, v.error || (v.ids.length ? `${v.ids.length} ช่องโหว่: ${v.ids.slice(0, 4).join(', ')}${v.ids.length > 4 ? ' …' : ''}` : 'ไม่พบช่องโหว่ที่รู้จัก')))
@@ -138,7 +138,7 @@ $('expose').onclick = async () => {
       fix: extra.length ? `ตั้ง firewall แบบ Deny by Default ให้เปิดเฉพาะ 443 ปิด ${extra.join(', ')} (หรือจำกัดให้เข้าได้เฉพาะ IP/VPN ขององค์กร)` : null });
   }
   report.exposure = out;
-  $('exposeOut').replaceChildren(...out.filter((c) => c.ok === false || c.id === 'securitytxt' || c.id === 'ports').map((c) => row(c.name, c.ok, c.note)),
+  $('exposeOut').replaceChildren(...out.filter((c) => c.ok === false || c.id === 'securitytxt' || c.id === 'ports').map((c) => row(c.name + csfTag(c), c.ok, c.note)),
     row(`ตรวจ ${EXPOSE.length} path`, !out.some((c) => c.id === 'expose' && !c.ok), out.some((c) => c.id === 'expose' && !c.ok) ? 'พบไฟล์ที่ไม่ควรเปิด' : 'ไม่พบไฟล์ที่ไม่ควรเปิด'));
 };
 

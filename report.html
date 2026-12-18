@@ -19,6 +19,7 @@
   body.mode-internal { page: internal; }
   @page internal { @top-center { content: "ฉบับภายใน: มีข้อมูลลับ ห้ามส่งต่อนอกทีม"; color: #b91c1c; font: 700 10pt "Sarabun", sans-serif; } }
   @media print { .noprint, #donate { display: none; } body { margin: 0; max-width: none; padding: 0; } h2 { break-before: page; } h2.first { break-before: auto; } .sign { break-inside: avoid; } .ed { border: 0; } select, input[type=date] { appearance: none; border: 0; background: none; padding: 0; } #refs { break-before: avoid; } h2 { break-after: avoid; } tr { break-inside: avoid; } }
+#csf td{white-space:normal;overflow-wrap:anywhere;word-break:break-word}
 </style>
 </head>
 <body>
@@ -35,11 +36,14 @@
 
 <h2>2. สรุปผล</h2>
 <div class="summary"><span id="grade" class="grade"></span><div><div id="sumText" style="white-space:pre-line"></div><div>ความสอดคล้องมาตรฐาน สกมช. 2568: <b id="sumConf"></b></div></div></div>
+<h3>สรุปตาม NIST Cybersecurity Framework (CSF) 2.0</h3>
+<p>จัดผลตรวจอัตโนมัติเข้า 6 ฟังก์ชันของ NIST CSF 2.0 (NIST CSWP 29, 2024) รหัสในวงเล็บท้ายรายการตรวจแต่ละข้อ เช่น [PR.DS-02] คือหมวดย่อยที่ผลนั้นเป็นหลักฐาน ฟังก์ชันที่เป็นเรื่องขององค์กร (นโยบาย การรับมือและกู้คืนเหตุการณ์) สแกนจากภายนอกไม่ได้ ให้ประเมินในแบบ ค1</p>
+<table style="table-layout:fixed"><colgroup><col style="width:12%"><col style="width:26%"><col style="width:38%"><col style="width:8%"><col style="width:8%"><col style="width:8%"></colgroup><thead><tr><th>ฟังก์ชัน</th><th>ความหมาย</th><th>หมวดย่อยที่ตรวจได้</th><th>ผ่าน</th><th>ต้องแก้ไข</th><th>ไม่ทราบ</th></tr></thead><tbody id="csf"></tbody></table>
 
 <h2>3. ผลการตรวจ HTTP Security Headers (แนวปฏิบัติสากล OWASP)</h2>
 <table><thead><tr><th>#</th><th>รายการ</th><th>ผล</th><th>รายละเอียด</th><th>คำแนะนำ</th></tr></thead><tbody id="checks"></tbody></table>
 
-<h2>4. ผลการตรวจ Cookie</h2>
+<h2>4. ผลการตรวจ Cookie [PR.DS-02]</h2>
 <table><thead><tr><th>Cookie</th><th>Domain</th><th>ผล</th><th>ปัญหา</th></tr></thead><tbody id="cookies"></tbody></table>
 <div id="cookieFixBox"><h3 style="font-size:15px;margin:16px 0 4px">คำแนะนำ</h3>
 <table><thead><tr><th>ปัญหา</th><th>จำนวน cookie</th><th>วิธีแก้</th></tr></thead><tbody id="cookieFix"></tbody></table>
@@ -55,7 +59,7 @@
 <table><thead><tr><th>#</th><th>รายการ</th><th>ผล</th><th>รายละเอียด</th><th>คำแนะนำ</th></tr></thead><tbody id="page"></tbody></table>
 <p style="font-size:12px;color:#6b7280">ตรวจจาก HTML ที่ server ส่งมา script ที่ถูกเพิ่มภายหลังด้วย JavaScript อาจไม่ถูกนับ</p>
 
-<h2>7. ช่องโหว่ของ library ที่ตรวจพบ (CVE / GHSA)</h2>
+<h2>7. ช่องโหว่ของ library ที่ตรวจพบ (CVE / GHSA) [ID.RA-01]</h2>
 <table><thead><tr><th>Library</th><th>เวอร์ชัน</th><th>ผล</th><th>ช่องโหว่</th></tr></thead><tbody id="vulns"></tbody></table>
 <p style="font-size:12px;color:#6b7280">ข้อมูลช่องโหว่จาก OSV.dev (GitHub Advisory Database, CC-BY 4.0) ตรวจเฉพาะ library ที่ระบุเวอร์ชันได้จากชื่อไฟล์ ดูรายละเอียดแต่ละรายการที่ https://osv.dev/vulnerability/&lt;ID&gt;</p>
 
