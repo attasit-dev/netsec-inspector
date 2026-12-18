@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>รายงาน DNS / Whois</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  body { font: 15px/1.5 "Sarabun", "TH Sarabun New", "Leelawadee UI", sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; color: #1d2433; }
+  h1 { font-size: 22px; margin: 0; } h2 { font-size: 17px; border-bottom: 2px solid #2563eb; padding-bottom: 4px; margin-top: 28px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; } th, td { border: 1px solid #d0d5dd; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f2f4f7; } td:nth-child(3), th:first-child { white-space: nowrap; } table.g { table-layout: fixed; } table.g td { word-break: break-word; white-space: pre-line; } .na { color: #6b7280; } input[type=checkbox] { width: 18px; height: 18px; } .ok { color: #15803d; font-weight: 600; } .bad { color: #b91c1c; font-weight: 600; }
+  .grade { font-size: 48px; font-weight: 700; margin-right: 16px; } .summary { display: flex; align-items: center; }
+  .meta td:first-child { width: 160px; background: #f9fafb; } pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #f5f6f8; padding: 8px; }
+  .sign { margin-top: 48px; display: flex; justify-content: space-between; } .sign div { width: 40%; text-align: center; border-top: 1px solid #555; padding-top: 4px; }
+  @page { size: A4; margin: 15mm; }
+  body.mode-internal { page: internal; }
+  @page internal { @top-center { content: "ฉบับภายใน: ใช้ในทีม ห้ามส่งต่อ"; color: #b91c1c; font: 700 10pt "Sarabun", sans-serif; } }
+  #banner { padding: 6px 10px; margin: 8px 0; font-weight: 700; text-align: center; border: 2px solid; } #banner.internal-b { color: #b91c1c; border-color: #b91c1c; background: #fef2f2; } #banner.share-b { color: #1d4ed8; border-color: #1d4ed8; background: #eff6ff; }
+  body.mode-share .internal { display: none; } #plan td:nth-child(4), #plan td:nth-child(5) { font-family: Consolas, monospace; font-size: 11px; white-space: pre-wrap; }
+  @media print { .noprint, #donate { display: none; } body { margin: 0; max-width: none; padding: 0; } h2 { break-before: page; } h2.first { break-before: auto; } .sign { break-inside: avoid; } h2 { break-after: avoid; } tr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<p class="noprint">ฉบับรายงาน:
+  <label><input type="radio" name="mode" value="share" checked> ฉบับส่งต่อ (สรุปผล)</label>
+  <label><input type="radio" name="mode" value="internal"> ฉบับภายใน (มีสิ่งที่ต้องแก้ไขพร้อมตัวอย่าง record)</label></p>
+<p class="noprint"><button id="print">พิมพ์ / บันทึกเป็น PDF (A4)</button> <button id="word">ส่งออก Word (.docx)</button></p>
+<div id="banner"></div>
+<h1>รายงานข้อมูล DNS / Whois</h1>
+<div id="sub" style="color:#6b7280"></div>
+
+<h2 class="first">1. ข้อมูลการค้นหา</h2>
+<table class="meta"><tbody id="meta"></tbody></table>
+
+<div id="groups"></div>
+
+<div id="subnetBox">
+<h2 id="subnetH">Subnet</h2>
+<table class="meta"><tbody id="subnet"></tbody></table>
+</div>
+
+<p style="font-size:12px;color:#6b7280">แหล่งข้อมูล: DNS จาก Google Public DNS (dns.google), Whois จาก RDAP (rdap.org), ASN จาก Team Cymru (ผ่าน DNS), Blacklist จาก DroneBL, s5h.net, 0SPAM, dan.me.uk (Tor) และ Team Cymru (Bogons) ซึ่งเงื่อนไขอนุญาตให้ใช้ฟรี ผลนี้ไม่ครบทุก blacklist</p>
+
+<div class="internal">
+<h2 id="planH">สิ่งที่ต้องแก้ไข (ฉบับภายใน)</h2>
+<p style="font-size:12px;color:#6b7280">เรียงตามความสำคัญ สูง ก่อน กลาง และ ต่ำ ตัวอย่าง record เขียนแบบ zone file ให้แก้ชื่อ server/อีเมลให้ตรงของจริงก่อนใช้ ค่า TTL ใช้ตามผู้ให้บริการ DNS</p>
+<table class="g"><colgroup><col style="width:8%"><col style="width:15%"><col style="width:20%"><col style="width:39%"><col style="width:18%"></colgroup><thead><tr><th>ลำดับ</th><th>รายการ</th><th>ปัญหาที่พบ</th><th>วิธีแก้ (ตัวอย่าง record)</th><th>วิธีตรวจหลังแก้</th></tr></thead><tbody id="plan"></tbody></table>
+<p id="planNone" hidden>ไม่พบรายการที่ต้องแก้ไข</p>
+</div>
+
+<div class="sign"><div>ผู้ตรวจสอบ</div><div>ผู้รับรอง</div></div>
+
+<section id="donate" style="margin-top:40px;padding:16px;border:1px dashed #d0d5dd">
+<h3 style="margin-top:0">สนับสนุนผู้พัฒนา <span style="font-size:12px;color:#6b7280;font-weight:400">(ส่วนนี้ไม่แสดงตอนพิมพ์)</span></h3>
+<p>NetSec Inspector ใช้ได้ฟรีทุกฟีเจอร์ ถ้าเครื่องมือนี้ช่วยงานคุณได้ สนับสนุนผู้พัฒนาได้ตามสะดวกผ่านพร้อมเพย์ (G-Wallet)</p>
+  <img src="images/promptpay.png" alt="QR พร้อมเพย์ G-Wallet 006990367813416" style="width:200px;display:block;margin:0 auto">
+  <p style="text-align:center">พร้อมเพย์ e-Wallet ID: <b>006990367813416</b><br><span style="color:#6b7280">สแกนด้วยแอปธนาคารใดก็ได้ แล้วใส่จำนวนเงินเอง</span></p>
+</section>
+<script type="module" src="lookup.js"></script>
+</body>
+</html>

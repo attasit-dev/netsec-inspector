@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 13px system-ui, sans-serif; width: 380px; margin: 0; color: #1d2433; }
+  nav { display: flex; border-bottom: 1px solid #ddd; }
+  nav button { flex: 1; padding: 8px; border: 0; background: #f5f6f8; cursor: pointer; font: inherit; }
+  nav button.on { background: #fff; font-weight: 600; border-bottom: 2px solid #2563eb; }
+  section { padding: 10px 12px; display: none; } section.on { display: block; }
+  .grade { font-size: 32px; font-weight: 700; } .row { display: flex; gap: 6px; padding: 3px 0; border-bottom: 1px solid #f0f0f0; }
+  .ok { color: #15803d; } .bad { color: #b91c1c; } .muted { color: #6b7280; } .note { flex: 1; text-align: right; word-break: break-all; white-space: pre-line; }
+  input, select { font: inherit; padding: 4px; } input { width: 200px; }
+  pre:empty { display: none; } pre { background: #f5f6f8; padding: 6px; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+  h4 { margin: 10px 0 4px; } .sec { font-weight: 600; margin: 10px 0 2px; color: #1d4ed8; } #lookupOut { max-height: 360px; overflow: auto; }
+</style>
+</head>
+<body>
+<nav><button data-tab="inspect" class="on">Security</button><button data-tab="tools">Network Tools</button><button data-tab="donate">สนับสนุน</button></nav>
+
+<section id="inspect" class="on">
+  <div><span id="grade" class="grade">-</span> <span id="score" class="muted"></span></div>
+  <div id="site" class="muted"></div>
+  <div class="muted">Security headers (แนวปฏิบัติสากล OWASP)</div>
+  <div id="checks"></div>
+  <h4>มาตรฐานเว็บไซต์ สกมช. 2568</h4><div id="ncsa"></div>
+  <h4>Server</h4><div id="server"></div>
+  <h4>Cookies</h4><div id="cookies"></div>
+  <h4>ตรวจหน้าเว็บ (CSP, mixed content, SRI, ฟอร์ม, CORS)</h4><div id="page"></div>
+  <h4>ช่องโหว่ library (CVE จาก OSV.dev)</h4><div id="vulns"></div>
+  <h4>ไฟล์ที่ไม่ควรเปิด + security.txt</h4>
+  <label style="font-size:12px"><input type="checkbox" id="exposeOk"> เป็นเว็บที่ฉันดูแลหรือได้รับอนุญาตให้ตรวจ</label>
+  <button id="expose">ตรวจไฟล์</button><div id="exposeOut"></div>
+  <p><button id="audit">รายงาน Audit (ไทย / PDF)</button> <button id="export">Export JSON</button> <button id="watch">ติดตามเว็บนี้ (ตรวจทุกวัน)</button></p>
+</section>
+
+<section id="tools">
+  <h4>Subnet calculator</h4>
+  <input id="cidr" placeholder="192.168.1.10/24"> <button id="calc">คำนวณ</button>
+  <pre id="subnetOut"></pre>
+  <h4>โปรแกรมเสริม NetSec Host (Windows, ไม่บังคับ)</h4><div id="hostStatus"></div>
+  <button id="hostPage">ติดตั้ง / เงื่อนไขการใช้</button>
+  <h4>เว็บที่ติดตาม (ตรวจทุกวัน แจ้งเตือนเมื่อผลเปลี่ยน)</h4><div id="watchList"></div>
+  <h4>DNS / Whois</h4>
+  <input id="q" placeholder="example.com หรือ 8.8.8.8">
+  <select id="qtype" aria-label="ประเภทการค้นหา">
+    <option value="ALL">ALL (ทั้งหมด)</option>
+    <optgroup label="DNS record"><option>A</option><option>AAAA</option><option>CAA</option><option>CNAME</option><option>DNAME</option><option>MX</option><option>NAPTR</option><option>NS</option><option>NSEC3PARAM</option><option>PTR</option><option>SOA</option><option>TLSA</option><option>TXT</option><option>DNSSEC</option></optgroup>
+    <optgroup label="อีเมล"><option>SPF</option><option>DMARC</option><option>DKIM</option><option>BIMI</option><option>MTA-STS</option><option>TLSRPT</option><option>DANE</option></optgroup>
+    <optgroup label="IP / เว็บ"><option value="ASN">ASN / IP block</option><option value="BLACKLIST">Blacklist</option><option>HTTP</option><option>HTTPS</option><option value="WHOIS">Whois</option><option value="TYPO">โดเมนคล้าย (Typosquatting)</option></optgroup>
+  </select>
+  <input id="dkimSel" placeholder="DKIM selector (ไม่ใส่ = ลองชื่อที่ใช้บ่อย)" style="width:240px;margin-top:4px">
+  <label style="font-size:12px;display:block"><input type="checkbox" id="portOk"> ตรวจ TCP port ด้วย (เฉพาะเป้าหมายที่ดูแลหรือได้รับอนุญาต, ต้องมี NetSec Host)</label>
+  <button id="lookup">ค้นหา</button>
+  <div id="lookupOut"></div>
+  <p><button id="lookupReport" hidden>รายงาน DNS / Whois (ไทย / PDF)</button></p>
+</section>
+<section id="donate">
+  <p>NetSec Inspector ใช้ได้ฟรีทุกฟีเจอร์ ถ้าเครื่องมือนี้ช่วยงานคุณได้ สนับสนุนผู้พัฒนาได้ตามสะดวกผ่านพร้อมเพย์ (G-Wallet)</p>
+  <img src="images/promptpay.png" alt="QR พร้อมเพย์ G-Wallet 006990367813416" style="width:200px;display:block;margin:0 auto">
+  <p style="text-align:center">พร้อมเพย์ e-Wallet ID: <b>006990367813416</b><br><span class="muted">สแกนด้วยแอปธนาคารใดก็ได้ แล้วใส่จำนวนเงินเอง</span></p>
+</section>
+<script type="module" src="popup.js"></script>
+</body>
+</html>

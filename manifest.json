@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "NetSec Inspector",
+  "version": "1.0.0",
+  "description": "One-click security check of the open site (HTTPS, HSTS, CSP, cookies, IP/DNS) plus network tools (subnet, DNS, whois).",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "NetSec Inspector",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "webRequest",
+    "cookies",
+    "storage",
+    "alarms",
+    "notifications"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "optional_permissions": [
+    "nativeMessaging"
+  ]
+}

@@ -1,0 +1,3 @@
+store/*.zip
+*.exe
+node_modules/

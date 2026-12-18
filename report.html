@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>รายงานตรวจความปลอดภัยเว็บไซต์</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  body { font: 15px/1.5 "Sarabun", "TH Sarabun New", "Leelawadee UI", sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; color: #1d2433; }
+  h1 { font-size: 22px; margin: 0; } h2 { font-size: 17px; border-bottom: 2px solid #2563eb; padding-bottom: 4px; margin-top: 28px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; } th, td { border: 1px solid #d0d5dd; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f2f4f7; } table.small td, table.small th { font-size: 12.5px; } .ed { min-height: 1.4em; border-bottom: 1px dotted #9ca3af; outline: none; } .ed:focus { background: #eff6ff; } select, input[type=date] { font: inherit; } table:not(.small) td:nth-child(3), th:first-child { white-space: nowrap; } table.fixed { table-layout: fixed; } table.small td { overflow-wrap: anywhere; } table.small th { white-space: normal; } table.small td:nth-child(-n+2) { overflow-wrap: normal; word-break: keep-all; } select { max-width: 100%; } .na { color: #6b7280; } input[type=checkbox] { width: 18px; height: 18px; } .ok { color: #15803d; font-weight: 600; } .bad { color: #b91c1c; font-weight: 600; }
+  .grade { font-size: 48px; font-weight: 700; margin-right: 16px; } .summary { display: flex; align-items: center; }
+  .meta td:first-child { width: 160px; background: #f9fafb; } pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #f5f6f8; padding: 8px; }
+  #banner { padding: 6px 10px; margin: 8px 0; font-weight: 700; text-align: center; border: 2px solid; } #banner.internal-b { color: #b91c1c; border-color: #b91c1c; background: #fef2f2; } #banner.share-b { color: #1d4ed8; border-color: #1d4ed8; background: #eff6ff; }
+  body.mode-share .internal { display: none; } #plan td { white-space: pre-wrap; font-family: inherit; } #plan td:nth-child(4), #plan td:nth-child(5) { font-family: Consolas, monospace; font-size: 11px; }
+  .sign { margin-top: 48px; display: flex; justify-content: space-between; } .sign div { width: 40%; text-align: center; border-top: 1px solid #555; padding-top: 4px; }
+  @page { size: A4; margin: 15mm; }
+  /* every printed page of the internal report carries the warning (Chrome 131+ page margin boxes) */
+  body.mode-internal { page: internal; }
+  @page internal { @top-center { content: "ฉบับภายใน: มีข้อมูลลับ ห้ามส่งต่อนอกทีม"; color: #b91c1c; font: 700 10pt "Sarabun", sans-serif; } }
+  @media print { .noprint, #donate { display: none; } body { margin: 0; max-width: none; padding: 0; } h2 { break-before: page; } h2.first { break-before: auto; } .sign { break-inside: avoid; } .ed { border: 0; } select, input[type=date] { appearance: none; border: 0; background: none; padding: 0; } #refs { break-before: avoid; } h2 { break-after: avoid; } tr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<p class="noprint">ฉบับรายงาน:
+  <label><input type="radio" name="mode" value="share" checked> ฉบับส่งต่อ (ซ่อนค่าลับ สำหรับส่งผู้บริหาร/หน่วยงานภายนอก)</label>
+  <label><input type="radio" name="mode" value="internal"> ฉบับภายใน (ค่าเต็ม + แผนแก้ไขสำหรับทีม)</label></p>
+<p class="noprint"><button id="print">พิมพ์ / บันทึกเป็น PDF (A4)</button> <button id="word">ส่งออก Word (.docx)</button></p>
+<div id="banner"></div>
+<h1>รายงานตรวจความปลอดภัยเว็บไซต์</h1>
+<div id="sub" style="color:#6b7280"></div>
+
+<h2 class="first">1. ข้อมูลเป้าหมาย</h2>
+<table class="meta"><tbody id="meta"></tbody></table>
+
+<h2>2. สรุปผล</h2>
+<div class="summary"><span id="grade" class="grade"></span><div><div id="sumText" style="white-space:pre-line"></div><div>ความสอดคล้องมาตรฐาน สกมช. 2568: <b id="sumConf"></b></div></div></div>
+
+<h2>3. ผลการตรวจ HTTP Security Headers (แนวปฏิบัติสากล OWASP)</h2>
+<table><thead><tr><th>#</th><th>รายการ</th><th>ผล</th><th>รายละเอียด</th><th>คำแนะนำ</th></tr></thead><tbody id="checks"></tbody></table>
+
+<h2>4. ผลการตรวจ Cookie</h2>
+<table><thead><tr><th>Cookie</th><th>Domain</th><th>ผล</th><th>ปัญหา</th></tr></thead><tbody id="cookies"></tbody></table>
+<div id="cookieFixBox"><h3 style="font-size:15px;margin:16px 0 4px">คำแนะนำ</h3>
+<table><thead><tr><th>ปัญหา</th><th>จำนวน cookie</th><th>วิธีแก้</th></tr></thead><tbody id="cookieFix"></tbody></table>
+<p style="font-size:12px;color:#6b7280">HttpOnly ตรวจเฉพาะ cookie ที่ชื่อบ่งบอกว่าเก็บ session หรือ token เพราะ cookie ของ analytics (เช่น _ga, _fbp) ถูกสร้างด้วย JavaScript จึงตั้ง HttpOnly ไม่ได้ ส่วน cookie ที่ไม่ระบุ SameSite browser จะใช้ Lax ให้อัตโนมัติ</p></div>
+<div id="howto"><h3 style="font-size:15px;margin:16px 0 4px">ตัวอย่างการตั้งค่า cookie ที่ปลอดภัย</h3>
+<p style="margin:0 0 4px">cookie ที่เก็บ session หรือ login ควรมีครบ: <code>Secure; HttpOnly; SameSite=Lax</code></p>
+<table><thead><tr><th>ระบบ</th><th>วิธีตั้งค่า</th></tr></thead><tbody id="cookieHowto"></tbody></table></div>
+
+<h2>5. ผลตรวจอัตโนมัติตามมาตรฐานเว็บไซต์ สกมช. 2568</h2>
+<table><thead><tr><th>#</th><th>รายการ</th><th>ผล</th><th>รายละเอียด</th><th>คำแนะนำ</th></tr></thead><tbody id="ncsa"></tbody></table>
+
+<h2>6. ตรวจหน้าเว็บ (CSP, Mixed content, SRI, Third-party, ฟอร์ม, CORS)</h2>
+<table><thead><tr><th>#</th><th>รายการ</th><th>ผล</th><th>รายละเอียด</th><th>คำแนะนำ</th></tr></thead><tbody id="page"></tbody></table>
+<p style="font-size:12px;color:#6b7280">ตรวจจาก HTML ที่ server ส่งมา script ที่ถูกเพิ่มภายหลังด้วย JavaScript อาจไม่ถูกนับ</p>
+
+<h2>7. ช่องโหว่ของ library ที่ตรวจพบ (CVE / GHSA)</h2>
+<table><thead><tr><th>Library</th><th>เวอร์ชัน</th><th>ผล</th><th>ช่องโหว่</th></tr></thead><tbody id="vulns"></tbody></table>
+<p style="font-size:12px;color:#6b7280">ข้อมูลช่องโหว่จาก OSV.dev (GitHub Advisory Database, CC-BY 4.0) ตรวจเฉพาะ library ที่ระบุเวอร์ชันได้จากชื่อไฟล์ ดูรายละเอียดแต่ละรายการที่ https://osv.dev/vulnerability/&lt;ID&gt;</p>
+
+<h2>8. ไฟล์ที่ไม่ควรเปิด และ security.txt</h2>
+<p id="exposeSum"></p>
+<div class="internal"><table><thead><tr><th>รายการ</th><th>ผล</th><th>รายละเอียด</th><th>คำแนะนำ</th></tr></thead><tbody id="expose"></tbody></table></div>
+<p style="font-size:12px;color:#6b7280">ตรวจแบบเบา (ขอไฟล์ทีละรายการ) เฉพาะเมื่อผู้ใช้ยืนยันว่าเป็นเว็บที่ดูแลหรือได้รับอนุญาต ฉบับส่งต่อแสดงเฉพาะสรุป</p>
+
+<h2>9. เปรียบเทียบกับการตรวจครั้งก่อน</h2>
+<p id="cmpHead"></p>
+<table><thead><tr><th>รายการ</th><th>ครั้งก่อน</th><th>ครั้งนี้</th></tr></thead><tbody id="cmp"></tbody></table>
+
+<h2>10. แบบ ค1 ส่วนที่ 1: ข้อมูลหน่วยงานและเว็บไซต์</h2>
+<p style="font-size:12px;color:#6b7280">กรอกข้อมูลในช่องได้โดยตรง ระบบจำค่าไว้ต่อโดเมน ประเภทหน่วยงาน วัตถุประสงค์ และ hosting ใช้กำหนดว่าข้อไหนต้องปฏิบัติ</p>
+<table class="meta"><tbody id="c1info"></tbody></table>
+
+<h2>11. แบบ ค1 ส่วนที่ 2: ระดับผลกระทบ</h2>
+<p style="font-size:12px;color:#6b7280">ประเมินผลกระทบ 4 ด้าน (ตาราง ค1–ค4) แต่ละด้านตามหลัก C (ความลับ) I (ความถูกต้อง) A (ความพร้อมใช้) ระดับรวมคือระดับสูงสุด (ค5) และใช้กำหนดข้อกำหนดขั้นต่ำ (ค6)</p>
+<table><thead><tr><th>ด้าน</th><th style="width:70px">C</th><th style="width:70px">I</th><th style="width:70px">A</th></tr></thead><tbody id="c1impact"></tbody></table>
+<p>ระดับผลกระทบรวม (ค5): <b id="level"></b><br>กลุ่มเป้าหมาย (ค7): <b id="group"></b></p>
+<p style="font-size:13px" id="duty"></p>
+
+<h2>12. แบบ ค1 ส่วนที่ 3: รายการตรวจสอบตามมาตรฐาน</h2>
+<p>ความสอดคล้อง (ข้อกำหนดที่ดำเนินการแล้ว): <b id="conf"></b><br><span id="confDetail" style="font-size:13px"></span></p>
+<p style="font-size:12px;color:#6b7280" id="scope"></p>
+<table class="small fixed"><colgroup><col style="width:5%"><col style="width:7%"><col style="width:39%"><col style="width:12%"><col style="width:19%"><col style="width:18%"></colgroup><thead><tr><th>#</th><th>ข้อ</th><th>รายการ</th><th>ประเภท</th><th>ผลประเมิน</th><th>หลักฐาน</th></tr></thead><tbody id="checklist"></tbody></table>
+<p style="font-size:12px;color:#6b7280">ข้อกำหนดประเมิน 2 ระดับ (ดำเนินการแล้ว / ยังต้องปรับปรุง) ข้อเสนอแนะประเมิน 3 ระดับ (ดำเนินการแล้ว / อยู่ระหว่างดำเนินการ / ยังไม่ได้ดำเนินการ) ข้อความข้อกำหนด ข้อเสนอแนะ และข้อยกเว้นตามตาราง ค6 ตรงตามแบบประเมินออนไลน์ของ สกมช. (ภาคผนวก ค) ข้อที่ "มีผลตรวจอัตโนมัติ" ใช้ผลตรวจจากเครื่องมือเป็นหลักฐาน ผลที่ไม่ผ่านเลือก "ยังต้องปรับปรุง" ไว้ให้ ส่วนผลที่ผ่านต้องให้ผู้ดูแลยืนยันเอง เพราะข้อกำหนดครอบคลุมมากกว่าที่เครื่องมือตรวจได้</p>
+
+<h2>13. แบบ ค2: แผนการปรับปรุง</h2>
+<p style="font-size:12px;color:#6b7280">สร้างจากข้อกำหนดที่ประเมินว่า "ยังต้องปรับปรุง" จัดทำก่อนดำเนินการแก้ไขและเสนอผู้บริหารสูงสุด</p>
+<p id="c2head"></p>
+<table class="small fixed"><colgroup><col style="width:6%"><col style="width:24%"><col style="width:15%"><col style="width:19%"><col style="width:15%"><col style="width:10%"><col style="width:11%"></colgroup><thead><tr><th>ลำดับ</th><th>ข้อกำหนดที่ต้องปรับปรุง</th><th>สาเหตุ</th><th>การแก้ไขเบื้องต้น</th><th>รายการแก้ไข</th><th>ผู้รับผิดชอบ</th><th>วันที่คาดว่าแล้วเสร็จ</th></tr></thead><tbody id="c2"></tbody></table>
+<p id="c2none" style="font-size:12px;color:#6b7280" hidden>ไม่มีข้อกำหนดที่ต้องปรับปรุง</p>
+
+<div id="refs" style="font-size:12px;color:#6b7280"><b>อ้างอิง</b>
+<ol style="margin:4px 0">
+<li>มาตรฐานการรักษาความมั่นคงปลอดภัยสำหรับเว็บไซต์ พ.ศ. 2568 (Website Security Standard Version 1.0) ราชกิจจานุเบกษา เล่ม 142 ตอนพิเศษ 305 ง วันที่ 16 กันยายน 2568: https://ratchakitcha.soc.go.th/documents/86192.pdf</li>
+<li>สำนักงานคณะกรรมการการรักษาความมั่นคงปลอดภัยไซเบอร์แห่งชาติ (สกมช.) ระบบประเมินมาตรฐานความมั่นคงปลอดภัยเว็บไซต์ และรายการตรวจสอบทางเทคนิค (Baseline): https://websitesecurity.ncsa.or.th/index.html</li>
+</ol>
+รายงานนี้เป็นการประเมินเบื้องต้นด้วยเครื่องมืออัตโนมัติร่วมกับการประเมินตนเอง ไม่ใช่การรับรองจาก สกมช. หากข้อความต่างจากประกาศในราชกิจจานุเบกษา ให้ยึดตามราชกิจจานุเบกษา</div>
+
+<h2>14. ภาคผนวก: Response Headers</h2>
+<pre id="raw"></pre>
+
+<div class="internal">
+<h2>15. ภาคผนวก: แผนการแก้ไขสำหรับทีม (ฉบับภายใน)</h2>
+<p style="font-size:12px;color:#6b7280">เรียงตามความสำคัญ สูง ก่อน กลาง และ ต่ำ ถ้าเว็บอยู่หลัง CDN/WAF (เช่น Imperva, Cloudflare) ตั้ง header ที่ CDN แทน web server ได้ ทดสอบใน staging ก่อนใช้จริง โดยเฉพาะ CSP ที่อาจทำให้ script บางตัวหยุดทำงาน</p>
+<table class="small fixed"><colgroup><col style="width:8%"><col style="width:16%"><col style="width:18%"><col style="width:40%"><col style="width:18%"></colgroup><thead><tr><th>ลำดับ</th><th>รายการ</th><th>ปัญหาที่พบ</th><th>วิธีแก้ (ตัวอย่าง config)</th><th>วิธีตรวจหลังแก้</th></tr></thead><tbody id="plan"></tbody></table>
+<p id="planNone" hidden>ไม่พบรายการที่ต้องแก้ไข</p>
+</div>
+
+<div class="sign"><div>ผู้ตรวจสอบ</div><div>ผู้รับรอง</div></div>
+
+<section id="donate" style="margin-top:40px;padding:16px;border:1px dashed #d0d5dd">
+<h3 style="margin-top:0">สนับสนุนผู้พัฒนา <span style="font-size:12px;color:#6b7280;font-weight:400">(ส่วนนี้ไม่แสดงตอนพิมพ์)</span></h3>
+<p>NetSec Inspector ใช้ได้ฟรีทุกฟีเจอร์ ถ้าเครื่องมือนี้ช่วยงานคุณได้ สนับสนุนผู้พัฒนาได้ตามสะดวกผ่านพร้อมเพย์ (G-Wallet)</p>
+  <img src="images/promptpay.png" alt="QR พร้อมเพย์ G-Wallet 006990367813416" style="width:200px;display:block;margin:0 auto">
+  <p style="text-align:center">พร้อมเพย์ e-Wallet ID: <b>006990367813416</b><br><span style="color:#6b7280">สแกนด้วยแอปธนาคารใดก็ได้ แล้วใส่จำนวนเงินเอง</span></p>
+</section>
+<script type="module" src="report.js"></script>
+</body>
+</html>
