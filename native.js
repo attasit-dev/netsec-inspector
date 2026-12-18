@@ -12,12 +12,13 @@ export async function nativeCall(msg) {
 }
 export const hostInfo = () => nativeCall({ op: 'hello' });
 
-// PowerShell/.NET errors in plain Thai, so the report shows the real cause
+// host errors (Rust, or the old PowerShell host) in plain Thai, so the report shows the real cause
 export function why(e) {
   if (!e) return e;
   if (/refused|actively refused|ปฏิเสธ/i.test(e)) return 'ปลายทางปฏิเสธการเชื่อมต่อ (port ปิดอยู่ หรือ firewall ตอบ reject)';
   if (/timeout|timed out|หมดเวลา/i.test(e)) return 'หมดเวลา ไม่มีการตอบกลับ (firewall ทิ้ง packet หรือ ISP บล็อก)';
   if (/No such host|not known|does not exist|ไม่รู้จัก/i.test(e)) return 'หาชื่อโดเมนไม่เจอ (DNS ไม่มี record)';
+  if (/No NS records|no records found/i.test(e)) return 'ไม่พบ NS record ของชื่อนี้ (ตรวจที่โดเมนหลัก หรือโดเมนยังไม่ได้ตั้ง DNS)';
   if (/unreachable/i.test(e)) return 'ไปไม่ถึงเครือข่ายปลายทาง (route หรือ firewall ขาออก)';
   if (/authentication|handshake|SSL|TLS/i.test(e)) return `TLS handshake ไม่สำเร็จ: ${e.split('\n')[0].slice(0, 160)}`;
   return e.split('\n')[0].slice(0, 200);

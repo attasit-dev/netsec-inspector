@@ -33,22 +33,13 @@ Chrome extension 2 ส่วนในตัวเดียว:
 | `docx.js` | ส่งออกรายงานเป็น Word (.docx) A4 ฟอนต์ TH Sarabun New 16pt ไม่ใช้ library ภายนอก |
 | `fonts/` | ฟอนต์ Sarabun (SIL OFL 1.1) ฝังในรายงาน PDF ให้หน้าตาเหมือนกันทุกเครื่อง |
 
-## ขึ้น Chrome Web Store
-
-ดู `store/STORE-LISTING.md` (ขั้นตอน, ข้อความหน้า Store, privacy, ภาพ) และ release zip `store/NetSec_Inspector-1.0.0.zip`
-
 ## ข้อจำกัดตอนนี้
 
-- Chrome MV3 ไม่ให้ extension อ่าน certificate/TLS version และทำ ping/traceroute/port เองไม่ได้: ใช้โปรแกรมเสริม NetSec Host (ไม่บังคับ, `native.html`, ต้นฉบับใน `../NetSecHost/`) แทน backend
-- `<all_urls>` ทำให้ Chrome Web Store รีวิวนานขึ้น ต้องเขียน privacy policy ว่าไม่ส่งข้อมูลออก (ยกเว้น DNS/RDAP query)
+- Chrome MV3 ไม่ให้ extension อ่าน certificate/TLS version และทำ ping/traceroute/port เองไม่ได้: ใช้โปรแกรมเสริม NetSec Host (ไม่บังคับ, `native.html`, source: [netsec-host](https://github.com/attasit-dev/netsec-host)) แทน backend
 
-## รายได้: Donate
+## สนับสนุน
 
-ทุกฟีเจอร์ใช้ฟรี ไม่มี Pro ผู้ใช้สนับสนุนผ่านพร้อมเพย์ G-Wallet (e-Wallet ID 006990367813416) จากแท็บ "สนับสนุน" ใน popup และท้ายรายงาน Audit (ส่วนนี้ไม่แสดงตอนพิมพ์)
-
-- QR: `images/promptpay.png` เป็น PromptPay static QR (EMVCo, tag 29/03 e-Wallet ID, ไม่ระบุจำนวนเงิน) payload `00020101021129390016A00000067701011103150069903678134165802TH53037646304FE9E`
-- เปลี่ยนบัญชีรับเงิน: สร้าง QR ใหม่จาก payload ใหม่ (CRC-16/CCITT-FALSE) แล้วแก้เลข ID ใน `popup.html` และ `report.html`
-- ข้อควรรู้: ผู้โอนจะเห็นชื่อเจ้าของ G-Wallet (บางส่วน) ในแอปธนาคาร
+ทุกฟีเจอร์ใช้ฟรี สนับสนุนได้ผ่านพร้อมเพย์จากแท็บ "สนับสนุน" ใน popup
 
 ## ความปลอดภัยและไลเซนส์
 

@@ -163,7 +163,7 @@ $('watch').onclick = async () => {
 };
 showWatch();
 
-hostReady.then((h) => $('hostStatus').replaceChildren(row('NetSec Host', h && !h.error ? true : null, h && !h.error ? `ติดตั้งแล้ว v${h.version} (PowerShell ${h.ps}) รายงานจะมี Ping, Traceroute, TLS, SMTP, Port, DNS server เพิ่ม` : 'ยังไม่ได้ติดตั้ง (ไม่บังคับ ใช้งานได้ตามปกติ)')));
+hostReady.then((h) => $('hostStatus').replaceChildren(row('NetSec Host', h && !h.error ? true : null, h && !h.error ? `ติดตั้งแล้ว v${h.version} (${h.engine || `PowerShell ${h.ps}`}) รายงานจะมี Ping, Traceroute, TLS, SMTP, Port, DNS server เพิ่ม` : 'ยังไม่ได้ติดตั้ง (ไม่บังคับ ใช้งานได้ตามปกติ)')));
 $('hostPage').onclick = () => chrome.tabs.create({ url: 'native.html' });
 
 $('export').onclick = () => {

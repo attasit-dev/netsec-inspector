@@ -28,7 +28,7 @@ button, .btn { font: inherit; padding: 6px 14px; border: 1px solid #1565c0; back
 <li>ตรวจ TCP port ที่มักเสี่ยง 20 port (เฉพาะเมื่อติ๊กยืนยันว่าได้รับอนุญาต)</li>
 <li id="fullDnsbl" hidden>(ฉบับใช้ส่วนตัว) ถาม DNSBL ผ่าน DNS ของเครื่อง สำหรับ list ที่ไม่ตอบ public DNS</li>
 </ul>
-<p>วิธีทำงาน: เป็น PowerShell script ที่มากับ Windows (ไม่ต้องลงโปรแกรมอื่น ไม่ต้องใช้สิทธิ์ admin) Chrome เรียกใช้ผ่าน Native Messaging เฉพาะตอนที่คุณกดตรวจ แล้วปิดตัวเองทันที
+<p>วิธีทำงาน: เป็นโปรแกรมไฟล์เดียว (netsec-host.exe เขียนด้วย Rust เปิดเผย source ที่ <a href="https://github.com/attasit-dev/netsec-host">GitHub</a>) ไม่ต้องใช้ PowerShell ไม่ต้องใช้สิทธิ์ admin Chrome เรียกใช้ผ่าน Native Messaging เฉพาะตอนที่คุณกดตรวจ แล้วปิดตัวเองทันที
 โปรแกรมไม่เปิด port รอรับการเชื่อมต่อ ไม่ทำงานเบื้องหลัง ไม่ส่งข้อมูลไปที่ใด และตอบเฉพาะ extension ที่มี ID ตรงกับที่ลงทะเบียนไว้</p>
 
 <h2>2. เงื่อนไขการใช้งาน (อ่านก่อนติดตั้ง)</h2>
@@ -37,19 +37,18 @@ button, .btn { font: inherit; padding: 6px 14px; border: 1px solid #1565c0; back
 <li>ใช้ตรวจเฉพาะระบบที่คุณดูแล หรือได้รับอนุญาตเป็นลายลักษณ์อักษรจากเจ้าของระบบเท่านั้น การสแกน port หรือทดสอบระบบของผู้อื่นโดยไม่ได้รับอนุญาตอาจผิด พ.ร.บ.ว่าด้วยการกระทำความผิดเกี่ยวกับคอมพิวเตอร์ และเป็นความรับผิดชอบของผู้ใช้</li>
 <li>การตรวจแต่ละครั้งเบามาก (ping 4 ครั้ง, port ละ 1 ครั้ง) แต่ระบบป้องกันของปลายทางอาจบันทึกหรือบล็อก IP ของคุณได้</li>
 <li>ISP บางรายปิด port 25 ขาออก ผล SMTP จึงอาจเชื่อมต่อไม่ได้ทั้งที่ mail server ปกติ</li>
-<li>ถ้า Windows ของคุณปิด TLS 1.0/1.1 ฝั่ง client ผลจะแสดงว่า "ไม่รองรับ" แม้ server จะยังเปิดอยู่ ให้ยืนยันด้วยเครื่องมืออื่นก่อนสรุป</li>
 <li>ให้ใช้ตามสภาพ (as-is) ไม่มีการรับประกัน ผลตรวจเป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่การรับรองความปลอดภัย</li>
-<li>ไฟล์ติดตั้งยังไม่ได้ลงลายเซ็นดิจิทัล (code signing) Windows SmartScreen อาจเตือน ให้ตรวจว่าดาวน์โหลดจากหน้านี้หรือแหล่งของผู้พัฒนาเท่านั้น และเปิดอ่าน script ได้ทุกไฟล์ด้วย Notepad</li>
+<li>ไฟล์ติดตั้งยังไม่ได้ลงลายเซ็นดิจิทัล (code signing) Windows SmartScreen อาจเตือน ให้ตรวจว่าดาวน์โหลดจากหน้านี้หรือแหล่งของผู้พัฒนาเท่านั้น และตรวจ source code หรือ build เองได้จาก GitHub</li>
 </ol>
 </div>
 
 <h2>3. วิธีติดตั้ง (ประมาณ 1 นาที)</h2>
 <ol>
 <li id="stepPerm" hidden>กดปุ่มนี้เพื่อให้ extension คุยกับโปรแกรมบนเครื่องได้: <button id="perm">อนุญาต Native Messaging</button> <span id="permOut"></span></li>
-<li>ดาวน์โหลด: <a class="btn" href="https://github.com/attasit-dev/netsec-host/releases/latest/download/NetSecHost-Setup.exe">ดาวน์โหลด NetSecHost-Setup.exe</a> (จาก <a href="https://github.com/attasit-dev/netsec-host/releases">GitHub Releases</a>) <a id="dlZip" href="host/NetSecHost-win.zip" download>ดาวน์โหลดแบบ zip (script ล้วน)</a><br><span style="font-size:13px">ตรวจไฟล์ได้ด้วย PowerShell: <code>Get-FileHash NetSecHost-Setup.exe</code> ค่า SHA-256 ต้องตรงกับที่ประกาศในหน้า <a href="https://github.com/attasit-dev/netsec-host/releases">Releases</a></span></li>
+<li>ดาวน์โหลด: <a class="btn" href="https://github.com/attasit-dev/netsec-host/releases/latest/download/NetSecHost-Setup.exe">ดาวน์โหลด NetSecHost-Setup.exe</a> (จาก <a href="https://github.com/attasit-dev/netsec-host/releases">GitHub Releases</a>) <a id="dlZip" href="https://github.com/attasit-dev/netsec-host/releases/latest/download/NetSecHost-win.zip">ดาวน์โหลดแบบ zip (ไม่ต้องติดตั้ง)</a><br><span style="font-size:13px">ตรวจไฟล์ได้ด้วยคำสั่ง <code>Get-FileHash NetSecHost-Setup.exe</code> ค่า SHA-256 ต้องตรงกับที่ประกาศในหน้า <a href="https://github.com/attasit-dev/netsec-host/releases">Releases</a></span></li>
 <li>ดับเบิลคลิก <code>NetSecHost-Setup.exe</code> (ถ้า SmartScreen เตือน กด More info &gt; Run anyway) ยอมรับเงื่อนไข หน้า Extension ID เว้นว่างได้ โปรแกรมจะค้นหา extension ใน Chrome / Edge ให้เอง<br>
-แบบ zip: คลิกขวา zip &gt; Properties &gt; ติ๊ก Unblock แล้ว Extract จากนั้นดับเบิลคลิก <code>install.bat</code><br>
-ถ้าโปรแกรมหา extension ไม่เจอ ให้วาง ID นี้: <span class="id" id="extId"></span> <button id="copy">คัดลอก</button></li>
+แบบ zip: Extract แล้วดับเบิลคลิก <code>install.bat</code><br>
+โปรแกรมรับเฉพาะ extension ที่โหลดแบบ developer mode หรือ ID ของ Store ที่ระบุไว้ (กันการปลอมชื่อ) ถ้าหาไม่เจอ ให้วาง ID นี้: <span class="id" id="extId"></span> <button id="copy">คัดลอก</button></li>
 <li>ปิด Chrome / Edge แล้วเปิดใหม่ จากนั้นกลับมาหน้านี้ สถานะด้านบนต้องเป็น "ติดตั้งแล้ว"</li>
 </ol>
 <p>ติดตั้งไว้ที่ <code>%LOCALAPPDATA%\NetSecHost</code> และลงทะเบียนใน registry ของผู้ใช้ (HKCU) สำหรับ Chrome และ Edge เท่านั้น</p>

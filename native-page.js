@@ -14,7 +14,7 @@ async function status() {
   $('status').innerHTML = '';
   const s = document.createElement('span');
   s.className = h && !h.error ? 'ok' : 'bad';
-  s.textContent = h && !h.error ? `ติดตั้งแล้ว v${h.version} (PowerShell ${h.ps}, ${h.os})` : 'ยังไม่พบโปรแกรม (ทำข้อ 3.2 ถึง 3.5)';
+  s.textContent = h && !h.error ? `ติดตั้งแล้ว v${h.version} (${h.engine || `PowerShell ${h.ps}`}, ${h.os})${h.engine ? '' : ' มีรุ่นใหม่ที่เร็วกว่า ดาวน์โหลดด้านล่าง'}` : 'ยังไม่พบโปรแกรม (ทำข้อ 3.2 ถึง 3.5)';
   $('status').append(s);
 }
 // Only the optional build asks; the request needs a click and a full tab (a popup would close on the prompt).

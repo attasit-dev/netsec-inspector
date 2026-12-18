@@ -1,3 +1,5 @@
 store/*.zip
 *.exe
 node_modules/
+store/
+NetSec-v2.md
