@@ -1,6 +1,6 @@
 import { downloadDocx } from './docx.js';
 import { renderNcsaForm } from './ncsa-form.js';
-import { fixPlan, PRI_LABEL, compareSnapshots, snapshot, csfTag, csfSummary } from './lib.js';
+import { fixPlan, PRI_LABEL, compareSnapshots, snapshot, csfTag, csfSummary, maskCookies } from './lib.js';
 
 const $ = (id) => document.getElementById(id);
 const tr = (cells) => {
@@ -45,7 +45,7 @@ if (!r) {
     `\nCookie ที่มีปัญหา ${badCookies.length} จาก ${r.cookies.length}` +
     `\nตรวจหน้าเว็บ: ไม่ผ่าน ${(r.page || []).filter((c) => c.ok === false).length} รายการ · ช่องโหว่ library: ${(r.vulns || []).reduce((n, v) => n + v.ids.length, 0)} รายการ` +
     (r.exposure ? `\nไฟล์ที่ไม่ควรเปิด: ${r.exposure.filter((c) => c.id === 'expose' && !c.ok).length} รายการ` : '');
-  const NOAUTO = { GV: 'นโยบาย บทบาท การบริหารความเสี่ยง: ประเมินในแบบ ค1', DE: 'เปิด "ติดตามรายวัน" ใน popup ช่วยเฝ้าระวังภายนอก (DE.CM-01) ที่เหลือใช้ระบบ log/SIEM ขององค์กร', RS: 'แผนรับมือเหตุการณ์: ประเมินในแบบ ค1', RC: 'แผนกู้คืนและสำรองข้อมูล: ประเมินในแบบ ค1' };
+  const NOAUTO = { GV: 'นโยบาย บทบาท การบริหารความเสี่ยง: ประเมินในแบบ ค1', DE: 'เฝ้าระวังต่อเนื่อง (log / SIEM / monitoring) ใช้ระบบขององค์กร เครื่องมือนี้ตรวจเฉพาะตอนกด', RS: 'แผนรับมือเหตุการณ์: ประเมินในแบบ ค1', RC: 'แผนกู้คืนและสำรองข้อมูล: ประเมินในแบบ ค1' };
   $('csf').replaceChildren(...csfSummary(r).map((f) => tr([`${f.fn} ${f.en}`, f.th, f.cats.join(', ') || NOAUTO[f.fn] || '-', f.pass, f.fail ? { text: String(f.fail), cls: 'bad' } : 0, f.unknown])));
   $('checks').replaceChildren(...r.checks.map((c, i) => tr([i + 1, c.name + csfTag(c), pass(c.ok), c.note, c.ok ? '-' : c.fix])));
   $('cookies').replaceChildren(...(r.cookies.length
@@ -82,10 +82,9 @@ if (!r) {
   $('planNone').hidden = plan.length > 0;
 
   // Cookie values can be live session tokens: only the internal report shows them in full.
-  const mask = (v) => v.split('\n').map((c) => c.replace(/^([^=;]+)=([^;]*)/, (_, n, val) => `${n}=${val ? val.slice(0, 4) + '…(ซ่อน)' : ''}`)).join('\n');
   const setMode = (m) => {
     document.body.className = 'mode-' + m;
-    $('raw').textContent = Object.entries(r.headers).map(([k, v]) => `${k}: ${k === 'set-cookie' && m === 'share' ? mask(v) : v}`).join('\n');
+    $('raw').textContent = Object.entries(r.headers).map(([k, v]) => `${k}: ${k === 'set-cookie' && m === 'share' ? maskCookies(v) : v}`).join('\n');
     $('banner').className = m + '-b';
     $('banner').textContent = m === 'internal'
       ? 'ฉบับภายใน: มีข้อมูลลับ (ค่า cookie/session) และแผนแก้ไข ห้ามส่งต่อนอกทีม'

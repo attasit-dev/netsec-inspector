@@ -13,8 +13,8 @@
 - **CVE ของ JS library** ผ่าน OSV.dev
 - **ไฟล์ที่ไม่ควรเปิด + security.txt**: กดเอง และต้องติ๊กยืนยันว่าได้รับอนุญาตก่อน
 - **NIST CSF 2.0**: ทุกข้อมีรหัสหมวด เช่น `[PR.DS-02]`
-- **ติดตามรายวัน**: แจ้งเตือนเมื่อผลเปลี่ยน (alarms + notifications) และเทียบผลกับ Audit ครั้งก่อน
-- **Export JSON**
+- **เทียบผลกับ Audit ครั้งก่อน** ของโดเมนเดียวกัน (ตรวจเฉพาะตอนกด ไม่มีการตรวจอัตโนมัติเบื้องหลัง)
+- **Export JSON** (ค่า cookie ใน header ถูกซ่อนเหมือนรายงานฉบับส่งต่อ)
 
 ### 2. แท็บ Network Tools
 
@@ -72,8 +72,7 @@ Chrome ไม่ให้ extension อ่าน TLS / certificate หรือ�
 |---|---|
 | `webRequest` + `<all_urls>` | อ่าน response header และ IP ของหน้าที่เปิด, เรียก DNS-over-HTTPS / RDAP / OSV.dev |
 | `cookies` | ตรวจ flag ของ cookie |
-| `storage` | เก็บผลตรวจ, รายการติดตาม, ประวัติ, คำตอบแบบ ค1/ค2 ในเครื่อง |
-| `alarms`, `notifications` | ติดตามรายวันและแจ้งเตือน |
+| `storage` | เก็บผลตรวจ, ประวัติเทียบครั้งก่อน, คำตอบแบบ ค1/ค2 ในเครื่อง |
 | `nativeMessaging` (optional) | คุยกับ NetSec Host |
 
 ไม่มี server ของผู้พัฒนา ผลตรวจเก็บอยู่ในเครื่องผู้ใช้
@@ -83,7 +82,7 @@ Chrome ไม่ให้ extension อ่าน TLS / certificate หรือ�
 | ไฟล์ | หน้าที่ |
 |---|---|
 | `manifest.json` | ตั้งค่า extension และสิทธิ์ |
-| `background.js` | เก็บ header + IP ของหน้าหลักแต่ละ tab (`chrome.storage.session`), ติดตามรายวัน |
+| `background.js` | เก็บ header + IP ของหน้าหลักแต่ละ tab (`chrome.storage.session`) |
 | `lib.js` | ให้คะแนน header, cookie, subnet, SPF / DMARC / CAA, DNSBL, typosquat, NIST CSF mapping (pure function, test ได้) |
 | `page.js` | ตรวจในหน้าเว็บ: CSP, mixed content, SRI, third-party, ฟอร์ม, CORS |
 | `popup.html` / `popup.js` | หน้าจอ 3 แท็บ: Security, Network Tools, สนับสนุน |

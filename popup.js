@@ -1,4 +1,4 @@
-import { gradeHeaders, cookieIssues, subnet, detectWaf, detectCms, ncsaChecks, keepAliveSeconds, isIp, ptrName, summarizeRdap, analyzeSpf, analyzeDmarc, findTxt, parseCymru, dnsblStatus, txtJoin, reverseIp, DNSBLS, DNSBL_INFO, EXPOSE, EXPOSE_FIX, typoCandidates, analyzeCaa, snapshot, pool, DKIM_SELECTORS, csfTag } from './lib.js';
+import { gradeHeaders, cookieIssues, subnet, detectWaf, detectCms, ncsaChecks, keepAliveSeconds, isIp, ptrName, summarizeRdap, analyzeSpf, analyzeDmarc, findTxt, parseCymru, dnsblStatus, txtJoin, reverseIp, DNSBLS, DNSBL_INFO, EXPOSE, EXPOSE_FIX, typoCandidates, analyzeCaa, snapshot, pool, DKIM_SELECTORS, csfTag, maskCookies } from './lib.js';
 
 import { analyzePage } from './page.js';
 import { nativeCall, hostInfo, tlsChecks, nativeRows, RISKY_PORTS, why } from './native.js';
@@ -28,6 +28,7 @@ async function doh(name, type) {
 
 let report = null;
 const hostReady = hostInfo(); // null when the optional NetSec Host is not installed
+const hostOk = (h) => !!h && !h.error;
 
 const get = (url, opt = {}) => fetch(url, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(6000), ...opt });
 
@@ -36,10 +37,18 @@ async function dnssec(host) {
   catch { return null; }
 }
 
+// Real TCP check of port 80 through NetSec Host: true open, false closed, null when the host is missing or failed.
+async function tcp80(host) {
+  if (!hostOk(await hostReady)) return null;
+  const r = await nativeCall({ op: 'tcp', host, ports: [80] });
+  return r && !r.error ? !!r.ports?.[0]?.open : null;
+}
+
 // Chrome upgrades HSTS hosts to HTTPS internally, which also shows up as a redirect here.
+// A failed fetch does not prove port 80 is closed (DNS or network can fail too), so it is 'closed' only when NetSec Host confirms it.
 async function port80(host) {
   try { return (await get(`http://${host}/`, { redirect: 'manual' })).type === 'opaqueredirect' ? 'redirect' : 'open'; }
-  catch { return 'closed'; } // refused or timed out
+  catch { const open = await tcp80(host); return open === null ? null : open ? 'open' : 'closed'; }
 }
 
 async function cmsFacts(url, headers) {
@@ -129,7 +138,7 @@ $('expose').onclick = async () => {
   out.push({ id: 'securitytxt', name: 'security.txt (ช่องทางแจ้งช่องโหว่)', ok: sec, note: sec ? 'มี /.well-known/security.txt' : 'ไม่มี',
     fix: sec ? null : `สร้างไฟล์ /.well-known/security.txt (RFC 9116) เช่น\nContact: mailto:security@${new URL(report.url).hostname}\nExpires: ${new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10)}T00:00:00Z\nPreferred-Languages: th, en` });
   // with NetSec Host: real port check of this server (same consent checkbox), used for NCSA 6.2 "open 443 only, close 80"
-  if (await hostReady) {
+  if (hostOk(await hostReady)) {
     const r = await nativeCall({ op: 'tcp', host: new URL(report.url).hostname, ports: RISKY_PORTS });
     const open = (r?.ports || []).filter((x) => x.open).map((x) => x.port);
     const extra = open.filter((x) => x !== 443);
@@ -142,34 +151,15 @@ $('expose').onclick = async () => {
     row(`ตรวจ ${EXPOSE.length} path`, !out.some((c) => c.id === 'expose' && !c.ok), out.some((c) => c.id === 'expose' && !c.ok) ? 'พบไฟล์ที่ไม่ควรเปิด' : 'ไม่พบไฟล์ที่ไม่ควรเปิด'));
 };
 
-// Daily re-check (background.js) of headers grade and domain expiry; notifies on change.
-async function showWatch() {
-  const { watch = [] } = await chrome.storage.local.get('watch');
-  $('watchList').replaceChildren(...(watch.length ? watch.map((w) => {
-    const d = row(new URL(w.url).hostname, null, w.last ? `เกรด ${w.last.grade}${w.last.expiry ? ` · โดเมนหมดอายุ ${w.last.expiry}` : ''} · ${new Date(w.last.at).toLocaleDateString('th-TH')}` : 'ยังไม่ได้ตรวจ');
-    const b = document.createElement('button'); b.textContent = 'เลิกติดตาม';
-    b.onclick = async () => { await chrome.storage.local.set({ watch: watch.filter((x) => x.url !== w.url) }); showWatch(); };
-    d.append(b); return d;
-  }) : [row('ยังไม่มี', null, 'กด "ติดตามเว็บนี้" ในแท็บ Security')]));
-}
-$('watch').onclick = async () => {
-  if (!report) return;
-  const { watch = [] } = await chrome.storage.local.get('watch');
-  const url = new URL(report.url).origin + '/';
-  if (!watch.some((w) => w.url === url)) watch.push({ url, last: { grade: report.grade, at: report.checkedAt } });
-  await chrome.storage.local.set({ watch });
-  $('watch').textContent = 'ติดตามแล้ว (ดูที่ Network Tools)';
-  showWatch();
-};
-showWatch();
-
 hostReady.then((h) => $('hostStatus').replaceChildren(row('NetSec Host', h && !h.error ? true : null, h && !h.error ? `ติดตั้งแล้ว v${h.version} (${h.engine || `PowerShell ${h.ps}`}) รายงานจะมี Ping, Traceroute, TLS, SMTP, Port, DNS server เพิ่ม` : 'ยังไม่ได้ติดตั้ง (ไม่บังคับ ใช้งานได้ตามปกติ)')));
 $('hostPage').onclick = () => chrome.tabs.create({ url: 'native.html' });
 
+// The JSON file is often shared: never put live session cookie values in it.
+const exportable = (r) => (r.headers?.['set-cookie'] ? { ...r, headers: { ...r.headers, 'set-cookie': maskCookies(r.headers['set-cookie']) } } : r);
 $('export').onclick = () => {
   if (!report) return;
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(exportable(report), null, 2)], { type: 'application/json' }));
   a.download = `netsec-${new URL(report.url).hostname}.json`;
   a.click();
 };
@@ -279,7 +269,12 @@ async function webRows(q, want) {
   const get = (u, o) => fetch(u, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(8000), ...o });
   if (want('HTTP')) {
     try { const r = await get(`http://${q}/`, { redirect: 'manual' }); rows.push(r.type === 'opaqueredirect' ? R('HTTP (port 80)', 'redirect (ไป HTTPS หรือ Chrome บังคับ HTTPS จาก HSTS)', true) : R('HTTP (port 80)', `ตอบกลับ HTTP ${r.status} โดยไม่ redirect`, false, 'redirect HTTP ไป HTTPS หรือปิด port 80')); }
-    catch { rows.push(R('HTTP (port 80)', 'เชื่อมต่อไม่ได้ (ปิด port 80)', true)); }
+    catch {
+      const open = await tcp80(q);
+      rows.push(open === false ? R('HTTP (port 80)', 'ปิด port 80 (ยืนยันจาก NetSec Host)', true)
+        : open ? R('HTTP (port 80)', 'port 80 เปิดอยู่ แต่ไม่ตอบเป็น HTTP', false, 'ปิด port 80 หรือ redirect HTTP ไป HTTPS')
+        : R('HTTP (port 80)', 'เชื่อมต่อไม่ได้ (port 80 ปิด หรือเครือข่าย/DNS มีปัญหา ติดตั้ง NetSec Host เพื่อตรวจ port จริง)', null));
+    }
   }
   if (want('HTTPS')) {
     try { const r = await get(`https://${q}/`); rows.push(R('HTTPS (port 443)', `HTTP ${r.status}${r.redirected ? ` (ปลายทาง ${r.url})` : ''}`, r.status < 500)); }
@@ -311,7 +306,7 @@ async function runLookup(q, type, selector) {
   if (whois.length) groups.push({ title: 'Whois (RDAP)', rows: whois });
   if (!ip && want('TYPO')) groups.push({ title: 'โดเมนคล้าย (เฝ้าระวัง phishing)', rows: await typoRows(q) });
   if (type === 'ALL') {
-    if (await hostReady) {
+    if (hostOk(await hostReady)) {
       const mx = ip ? null : (await dq(q, 'MX')).map((m) => m.split(' ')[1]?.replace(/\.$/, '')).filter(Boolean)[0];
       groups.push({ title: 'ตรวจจากเครื่องนี้ (NetSec Host): Ping, Traceroute, TLS, SMTP, DNS server, Port', rows: await nativeRows(q, ip, mx, $('portOk').checked) });
     } else groups.push({ title: 'รายการที่ต้องติดตั้งโปรแกรมเสริม NetSec Host (ไม่บังคับ)', rows: NEEDS_SERVER.map((n) => R(n, 'Chrome extension ทำเองไม่ได้ ติดตั้ง NetSec Host (แท็บ Network Tools) เพื่อตรวจรายการนี้')) });

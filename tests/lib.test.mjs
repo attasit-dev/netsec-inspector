@@ -176,5 +176,18 @@ import { analyzeCsp, corsCheck, detectLibs, typoCandidates, analyzeCaa, compareS
   const by = Object.fromEntries(s.map((x) => [x.fn, x]));
   assert.deepEqual([by.PR.pass, by.PR.fail, by.PR.unknown], [2, 1, 1]);
   assert.deepEqual([by.ID.fail, by.GV.fail, by.DE.pass + by.DE.fail, by.RS.cats.length], [2, 1, 0, 0]);
-  console.log('csf ok');
+  // registrable domain (third-party / SRI / form checks): Thai second-level domains are not one site
+{ const { regDomain, maskCookies, ncsaChecks: nc } = await import('../lib.js');
+  assert.equal(regDomain('www.abc.go.th'), 'abc.go.th');
+  assert.notEqual(regDomain('abc.go.th'), regDomain('xyz.go.th'));
+  assert.equal(regDomain('cdn.shop.co.th'), 'shop.co.th');
+  assert.equal(regDomain('static.example.com'), 'example.com');
+  assert.equal(regDomain('10.0.0.1'), '10.0.0.1');
+  // exported JSON / shareable report: cookie values hidden
+  assert.equal(maskCookies('sid=abcdef123; Path=/; HttpOnly\nlang=th'), 'sid=abcd…(ซ่อน); Path=/; HttpOnly\nlang=th…(ซ่อน)');
+  // port 80 that could not be checked is unknown, never a pass
+  assert.equal(nc({ https: true, port80: null }).find((c) => c.id === 'port80').ok, null);
+  assert.equal(nc({ https: true, port80: 'closed' }).find((c) => c.id === 'port80').ok, true);
+}
+console.log('csf ok');
 }

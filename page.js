@@ -1,8 +1,8 @@
 // Checks on the page HTML (static HTML as served; scripts added later by JavaScript are not seen).
-import { analyzeCsp, corsCheck, detectLibs } from './lib.js';
+import { analyzeCsp, corsCheck, detectLibs, regDomain } from './lib.js';
 
 const TRACKERS = /google-analytics|googletagmanager|doubleclick|facebook\.net|connect\.facebook|hotjar|clarity\.ms|analytics\.tiktok|tiktok\.com|static\.ads-twitter|snap\.licdn|yandex|mixpanel|segment\.(io|com)|line-scdn|scdn\.line-apps/i;
-const site = (h) => h.split('.').slice(-2).join('.');
+const site = regDomain; // abc.go.th and xyz.go.th are different sites
 const short = (list, n = 6) => list.slice(0, n).join('\n') + (list.length > n ? `\n… อีก ${list.length - n} รายการ` : '');
 
 export function analyzePage(html, pageUrl, headers) {

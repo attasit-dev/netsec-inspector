@@ -102,7 +102,7 @@ export function ncsaChecks(f) {
     { id: 'https', name: 'ใช้ HTTPS', ok: f.https, note: f.https ? 'เข้ารหัส' : 'ไม่เข้ารหัส',
       fix: 'ติดตั้ง TLS certificate และให้บริการผ่าน HTTPS (TLS 1.3) เท่านั้น' },
     { id: 'port80', name: 'ปิด port 80 (HTTP)', ok: f.port80 === null ? null : f.port80 !== 'open',
-      note: { closed: 'ปิดแล้ว', redirect: 'เปิดอยู่แต่ redirect ไป HTTPS', open: 'ให้บริการแบบไม่เข้ารหัส' }[f.port80] || 'ตรวจไม่ได้',
+      note: { closed: 'ปิดแล้ว', redirect: 'เปิดอยู่แต่ redirect ไป HTTPS', open: 'ให้บริการแบบไม่เข้ารหัส' }[f.port80] || 'ตรวจไม่ได้ (เชื่อมต่อไม่สำเร็จ ไม่รู้ว่าปิดหรือเครือข่าย/DNS มีปัญหา ติดตั้ง NetSec Host เพื่อตรวจ port จริง)',
       fix: 'ปิด port 80 ที่ firewall (Deny by Default) หรืออย่างน้อย redirect ทุก request ไป HTTPS' },
     { id: 'dnssec', name: 'DNSSEC', ok: f.dnssec, note: f.dnssec === null ? 'ตรวจไม่ได้' : f.dnssec ? 'ผ่านการ validate' : 'ไม่ได้เปิด',
       fix: 'เปิด DNSSEC ที่ DNS hosting แล้วเพิ่ม DS record ที่ผู้ให้บริการโดเมน (.th ทำผ่าน THNIC)' },
@@ -196,6 +196,9 @@ export function summarizeRdap(j) {
     ['Abuse contact', ent('abuse')?.vcardArray?.[1]?.find((v) => v[0] === 'email')?.[3]],
   ].filter(([, v]) => v);
 }
+
+// Set-Cookie values can be live session tokens: keep the name and the first 4 characters only.
+export const maskCookies = (v) => v.split('\n').map((c) => c.replace(/^([^=;]+)=([^;]*)/, (_, n, val) => `${n}=${val ? val.slice(0, 4) + '…(ซ่อน)' : ''}`)).join('\n');
 
 export const keepAliveSeconds = (h) => { const m = /timeout=(\d+)/i.exec(h['keep-alive'] || ''); return m ? +m[1] : null; };
 
@@ -421,6 +424,13 @@ export const EXPOSE_FIX = 'ลบไฟล์ออกจาก web root หร�
 
 // Lookalike domains for phishing watch. Returns candidate names (no DNS).
 const SLD = /^(ac|co|or|go|in|net|com|org|mi|gov|edu)$/;
+// Registrable domain: abc.go.th -> abc.go.th (not go.th), www.example.com -> example.com. IPs stay as they are.
+export function regDomain(host) {
+  const h = host.toLowerCase().replace(/\.$/, '');
+  if (isIp(h)) return h;
+  const p = h.split('.');
+  return p.slice(p.length > 2 && SLD.test(p.at(-2)) && p.at(-1).length === 2 ? -3 : -2).join('.');
+}
 const KEYS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 const near = (c) => { for (const r of KEYS) { const i = r.indexOf(c); if (i >= 0) return [r[i - 1], r[i + 1]].filter(Boolean); } return []; };
 const GLYPH = { o: ['0'], l: ['1', 'i'], i: ['1', 'l'], e: ['3'], a: ['4'], s: ['5'], m: ['rn'], w: ['vv'], g: ['q'] };

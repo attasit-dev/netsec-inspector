@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-18 (2)
+
+- Removed the daily watch (no `alarms` / `notifications` permissions): every check runs only when you click. The old watch list is deleted from storage on update.
+- Third-party, SRI and password-form checks now treat Thai second-level domains correctly: `abc.go.th` and `xyz.go.th` are different sites (`regDomain` in `lib.js`).
+- Port 80 (NCSA 6.2.8): a failed connection is "unknown", not "pass". With NetSec Host the real TCP result is used.
+- Export JSON hides Set-Cookie values, like the shareable report.
+- When NetSec Host answers with an error, the extension no longer runs host checks.
+
 ## 2026-12-18
 
 - NIST CSF 2.0: each check shows its CSF subcategory, e.g. [PR.DS-02], in the popup and the report; the Security report has a summary table by the 6 CSF functions (GV, ID, PR, DE, RS, RC) with pass / needs-fix / unknown counts. Governance, response and recovery are pointed to Form ค1 because a scan cannot see them.
